@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mystery Pack Workshop — Deceptive Design Patterns</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* ========================================== */
+    /* MYSTERY BOOSTER PACKS: FOLIE & ANIMATIES   */
+    /* ========================================== */
+    @keyframes packFloat {
+      0%, 100% {
+        transform: translateY(0px) rotate(0deg);
+      }
+      50% {
+        transform: translateY(-4px) rotate(0.65deg);
+      }
+    }
+
+    @keyframes foilSweep {
+      0% {
+        transform: translateX(-165%) skewX(-24deg);
+        opacity: 0;
+      }
+      14% {
+        opacity: 0.85;
+      }
+      46% {
+        transform: translateX(225%) skewX(-24deg);
+        opacity: 0.85;
+      }
+      58%, 100% {
+        transform: translateX(225%) skewX(-24deg);
+        opacity: 0;
+      }
+    }
+
+    @keyframes packPopOpen {
+      0% {
+        transform: scale(1) rotate(0deg);
+        filter: brightness(1);
+        opacity: 1;
+      }
+      38% {
+        transform: scale(1.16) rotate(3deg);
+        filter: brightness(1.65);
+        box-shadow: 0 0 28px rgba(251, 191, 36, 0.9), 0 0 44px rgba(168, 85, 247, 0.7);
+        opacity: 1;
+      }
+      100% {
+        transform: scale(0.42) rotate(-5deg);
+        filter: brightness(1.9);
+        opacity: 0;
+      }
+    }
+
+    .booster-pack {
+      position: relative;
+      overflow: hidden;
+      border-radius: 0.75rem;
+      animation: packFloat 3.4s ease-in-out infinite;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, filter 0.22s ease;
+      will-change: transform;
+    }
+
+    .booster-pack:hover:not(:disabled):not(.pack-opening) {
+      animation-play-state: paused;
+      transform: translateY(-6px) scale(1.06) rotate(-1.4deg);
+      filter: brightness(1.12);
+      z-index: 20;
+    }
+
+    .booster-pack:active:not(:disabled):not(.pack-opening) {
+      transform: translateY(-2px) scale(0.97);
+    }
+
+    /* Startronde (#01 - #24): Holografisch indigo / violet / magenta folie */
+    .booster-start {
+      background: linear-gradient(145deg, #1e1b4b 0%, #3730a3 36%, #7e22ce 74%, #be185d 100%);
+      border: 1px solid rgba(255, 255, 255, 0.32);
+      box-shadow:
+        0 6px 14px -4px rgba(30, 27, 75, 0.75),
+        inset 0 1px 1px rgba(255, 255, 255, 0.45),
+        inset 0 -2px 6px rgba(9, 9, 11, 0.65);
+    }
+
+    .booster-start:hover:not(:disabled) {
+      box-shadow:
+        0 14px 24px -4px rgba(126, 34, 206, 0.65),
+        0 0 18px rgba(192, 132, 252, 0.5),
+        inset 0 1px 2px rgba(255, 255, 255, 0.7);
+    }
+
+    /* Lightning Round (#25 - #30 ontgrendeld): Vurig karmozijn / amber / goud folie */
+    .booster-lightning {
+      background: linear-gradient(145deg, #7f1d1d 0%, #b91c1c 35%, #d97706 75%, #fbbf24 100%);
+      border: 1px solid rgba(254, 243, 199, 0.65);
+      box-shadow:
+        0 6px 16px -3px rgba(180, 83, 9, 0.65),
+        0 0 14px rgba(245, 158, 11, 0.35),
+        inset 0 1px 1px rgba(255, 255, 255, 0.6),
+        inset 0 -2px 6px rgba(69, 10, 10, 0.7);
+    }
+
+    .booster-lightning:hover:not(:disabled) {
+      box-shadow:
+        0 14px 26px -4px rgba(217, 119, 6, 0.75),
+        0 0 22px rgba(251, 191, 36, 0.65),
+        inset 0 1px 2px rgba(255, 255, 255, 0.8);
+    }
+
+    /* Vergrendelde reserve-packs (#25 - #30 voor de Lightning Round) */
+    .booster-locked {
+      background: linear-gradient(155deg, #18181b 0%, #27272a 55%, #18181b 100%);
+      border: 1px solid rgba(113, 113, 122, 0.35);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      animation: none;
+    }
+
+    /* Geribbelde metalen seal-randen boven & onder */
+    .pack-crimp-start {
+      background-image: repeating-linear-gradient(
+        90deg,
+        rgba(255, 255, 255, 0.24) 0px,
+        rgba(255, 255, 255, 0.24) 2px,
+        rgba(9, 9, 11, 0.42) 2px,
+        rgba(9, 9, 11, 0.42) 4px
+      );
+    }
+
+    .pack-crimp-lightning {
+      background-image: repeating-linear-gradient(
+        90deg,
+        rgba(254, 243, 199, 0.45) 0px,
+        rgba(254, 243, 199, 0.45) 2px,
+        rgba(120, 53, 15, 0.5) 2px,
+        rgba(120, 53, 15, 0.5) 4px
+      );
+    }
+
+    .pack-crimp-locked {
+      background-image: repeating-linear-gradient(
+        90deg,
+        rgba(161, 161, 170, 0.14) 0px,
+        rgba(161, 161, 170, 0.14) 2px,
+        rgba(9, 9, 11, 0.45) 2px,
+        rgba(9, 9, 11, 0.45) 4px
+      );
+    }
+
+    .pack-gloss-top {
+      background: radial-gradient(circle at 22% 18%, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.06) 42%, transparent 72%);
+    }
+
+    .foil-sheen {
+      position: absolute;
+      top: -20%;
+      left: 0;
+      width: 55%;
+      height: 140%;
+      background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(255, 255, 255, 0.12) 25%,
+        rgba(255, 255, 255, 0.65) 50%,
+        rgba(255, 255, 255, 0.12) 75%,
+        transparent 100%
+      );
+      pointer-events: none;
+      animation: foilSweep 4.6s ease-in-out infinite;
+    }
+
+    .booster-pack:hover:not(:disabled) .foil-sheen {
+      animation-duration: 1.75s;
+    }
+
+    .pack-opening {
+      animation: packPopOpen 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
+      pointer-events: none;
+      z-index: 30;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100 font-sans antialiased selection:bg-amber-500 selection:text-zinc-950 min-h-screen lg:h-screen lg:overflow-hidden flex flex-col">
+
+  <!-- ========================================== -->
+  <!-- VASTE NAVIGATIEBALK BOVENAAN               -->
+  <!-- ========================================== -->
+  <header class="border-b border-zinc-800 bg-zinc-900/95 backdrop-blur-sm px-4 sm:px-6 lg:px-8 py-3 shrink-0 z-30">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <!-- Links: Titel -->
+      <div class="flex items-center gap-2.5">
+        <span class="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0"></span>
+        <span class="text-sm sm:text-base font-bold tracking-tight text-zinc-100">Mystery Pack Workshop</span>
+        <span class="hidden md:inline-block text-zinc-600">|</span>
+        <span class="hidden md:inline-block text-xs font-medium text-zinc-400">Deceptive Design Patterns &middot; 6 deelnemers</span>
+      </div>
+
+      <!-- Midden: 3 Klikbare tabbladen -->
+      <nav aria-label="Schermnavigatie" class="flex items-center gap-1 bg-zinc-950 p-1 rounded-xl border border-zinc-800">
+        <button type="button" onclick="goToSlide(0)" id="tab-0" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer bg-zinc-100 text-zinc-950">
+          01 / Spelregels &amp; Verdeling
+        </button>
+        <button type="button" onclick="goToSlide(1)" id="tab-1" class="px-3 py-1.5 rounded-lg text-xs font-medium transition cursor-pointer text-zinc-400 hover:text-zinc-100">
+          02 / Live Overzicht
+        </button>
+        <button type="button" onclick="goToSlide(2)" id="tab-2" class="px-3 py-1.5 rounded-lg text-xs font-medium transition cursor-pointer text-zinc-400 hover:text-zinc-100">
+          03 / Deceptive Patterns &amp; Theorie
+        </button>
+      </nav>
+
+      <!-- Rechts: Volledig scherm (F) & Navigatie -->
+      <div class="flex items-center gap-1.5">
+        <button type="button" onclick="toggleFullscreen()" title="Volledig scherm (F)" class="px-3 py-1.5 rounded-lg border border-zinc-700 bg-zinc-800/80 hover:bg-zinc-700 text-xs font-medium text-zinc-200 transition cursor-pointer">
+          Volledig scherm (F)
+        </button>
+        <button type="button" onclick="prevSlide()" id="btn-prev" class="px-2.5 py-1.5 rounded-lg border border-zinc-700 bg-zinc-800/80 hover:bg-zinc-700 disabled:opacity-35 disabled:pointer-events-none text-xs font-medium text-zinc-200 transition cursor-pointer">
+          &larr;
+        </button>
+        <button type="button" onclick="nextSlide()" id="btn-next" class="px-2.5 py-1.5 rounded-lg border border-zinc-700 bg-zinc-800/80 hover:bg-zinc-700 disabled:opacity-35 disabled:pointer-events-none text-xs font-medium text-zinc-200 transition cursor-pointer">
+          &rarr;
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================== -->
+  <!-- HOOFDINHOUD (3 SCHERMEN)                   -->
+  <!-- ========================================== -->
+  <main class="flex-1 flex items-center justify-center px-4 sm:px-6 lg:px-8 py-4 sm:py-5 overflow-y-auto lg:overflow-hidden">
+    <div class="w-full max-w-7xl h-full flex flex-col justify-center">
+
+      <!-- ========================================== -->
+      <!-- SCHERM 1: 01 / SPELREGELS & VERDELING      -->
+      <!-- ========================================== -->
+      <section id="slide-0" class="slide-panel flex flex-col justify-center space-y-4">
+        <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-zinc-800 pb-3">
+          <div>
+            <span class="text-xs font-semibold uppercase tracking-widest text-zinc-400 block">01 / Spelregels &amp; Verdeling</span>
+            <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-100">Spelregels &amp; Kansverdeling</h1>
+          </div>
+          <span class="text-xs font-mono font-medium text-zinc-400 bg-zinc-900 border border-zinc-800 px-3 py-1 rounded-lg">
+            Speeltijd: 12:00 &middot; 6 deelnemers &middot; 30 packs
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+          <!-- Linkerkaart: Budget & Spelregels (6 deelnemers) -->
+          <div class="lg:col-span-6 bg-zinc-900 border border-zinc-800 rounded-2xl p-5 sm:p-6 flex flex-col justify-between">
+            <div>
+              <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400 block mb-0.5">Kaders &amp; Economie</span>
+              <h2 class="text-lg font-bold text-zinc-100 mb-3">Budget &amp; Spelregels (6 deelnemers)</h2>
+
+              <div class="divide-y divide-zinc-800">
+                <div class="py-3 flex items-start justify-between gap-4">
+                  <div class="space-y-0.5">
+                    <span class="text-sm font-semibold text-zinc-100 block">Startbudget</span>
+                    <span class="text-xs text-zinc-400 block leading-relaxed">
+                      &euro; 1,00 per deelnemer (individueel, &euro; 6,00 totaal: 5 spelers met 5&times; &euro; 0,20, en 1 speler met 4&times; &euro; 0,20 + 2&times; &euro; 0,10).
+                    </span>
+                  </div>
+                  <span class="font-mono text-base font-bold text-zinc-100 tabular-nums bg-zinc-950 border border-zinc-800 px-2.5 py-1 rounded-lg shrink-0">&euro; 1,00</span>
+                </div>
+
+                <div class="py-3 flex items-start justify-between gap-4">
+                  <div class="space-y-0.5">
+                    <span class="text-sm font-semibold text-zinc-100 block">Prijs per Mystery Pack</span>
+                    <span class="text-xs text-zinc-400 block leading-relaxed">
+                      &euro; 0,20 per genummerd pack. Na het openen is de inhoud van jou.
+                    </span>
+                  </div>
+                  <span class="font-mono text-base font-bold text-zinc-100 tabular-nums bg-zinc-950 border border-zinc-800 px-2.5 py-1 rounded-lg shrink-0">&euro; 0,20</span>
+                </div>
+
+                <div class="py-3 flex items-start justify-between gap-4">
+                  <div class="space-y-0.5">
+                    <span class="text-sm font-semibold text-zinc-100 block">Terugverkopen na openen</span>
+                    <span class="text-xs text-zinc-400 block leading-relaxed">
+                      &euro; 0,10 terug voor een geopend item (maximaal 1 keer per item). Teruggekochte items gaan direct buiten zicht en niet terug in het spel.
+                    </span>
+                  </div>
+                  <span class="font-mono text-base font-bold text-amber-400 tabular-nums bg-amber-500/10 border border-amber-500/30 px-2.5 py-1 rounded-lg shrink-0">&euro; 0,10</span>
+                </div>
+
+                <div class="py-3 flex items-start justify-between gap-4">
+                  <div class="space-y-0.5">
+                    <span class="text-sm font-semibold text-zinc-100 block">Geen lenen of krediet</span>
+                    <span class="text-xs text-zinc-400 block leading-relaxed">
+                      Iedereen speelt strikt met zijn eigen muntgeld. Op &euro; 0,00 ben je uitgespeeld.
+                    </span>
+                  </div>
+                  <span class="font-mono text-xs font-semibold text-zinc-300 bg-zinc-950 border border-zinc-800 px-2.5 py-1 rounded-lg shrink-0">&euro; 0,00 = Stop</span>
+                </div>
+
+                <div class="pt-3 flex items-start justify-between gap-4">
+                  <div class="space-y-0.5">
+                    <span class="text-sm font-semibold text-zinc-100 block">Einde spel</span>
+                    <span class="text-xs text-zinc-400 block leading-relaxed">
+                      Zodra alle 30 packs op zijn of de timer op 00:00 staat. Na afloop gaat al het muntgeld terug naar de spelleider.
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Rechterkaart: Inhoud & Kansverdeling (30 packs totaal) -->
+          <div class="lg:col-span-6 bg-zinc-900 border border-zinc-800 rounded-2xl p-5 sm:p-6 flex flex-col justify-between space-y-4">
+            <div class="space-y-4">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400 block mb-0.5">Kansen &amp; Fasering</span>
+                  <h2 class="text-lg font-bold text-zinc-100">Inhoud &amp; Kansverdeling (30 packs totaal)</h2>
+                </div>
+                <span class="font-mono text-xs font-semibold text-zinc-300 bg-zinc-950 px-2.5 py-1 rounded-lg border border-zinc-800">#01 t/m #30</span>
+              </div>
+
+              <!-- Drie zeldzaamheidsniveaus -->
+              <div class="border border-zinc-800 rounded-xl divide-y divide-zinc-800 overflow-hidden">
+                <!-- Snickers -->
+                <div class="p-3.5 bg-amber-500/10 flex items-center justify-between gap-4">
+                  <div class="flex items-center gap-2.5">
+                    <span class="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0"></span>
+                    <div>
+                      <span class="text-sm font-bold text-zinc-100 block">Snickers</span>
+                      <span class="text-xs font-medium text-amber-300">Zeldzaam</span>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-4">
+                    <div class="w-24 sm:w-28 bg-zinc-800 h-2 rounded-full overflow-hidden">
+                      <div class="bg-amber-400 h-full" style="width: 10%"></div>
+                    </div>
+                    <div class="text-right min-w-[105px] font-mono">
+                      <span class="text-sm font-bold text-amber-300 tabular-nums">3 packs</span>
+                      <span class="text-xs text-zinc-400 ml-1">(10%)</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Maoam Bloxx -->
+                <div class="p-3.5 bg-sky-500/5 flex items-center justify-between gap-4">
+                  <div class="flex items-center gap-2.5">
+                    <span class="w-2.5 h-2.5 rounded-full bg-sky-400 shrink-0"></span>
+                    <div>
+                      <span class="text-sm font-bold text-zinc-100 block">Maoam Bloxx</span>
+                      <span class="text-xs font-medium text-sky-300">Ongewoon</span>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-4">
+                    <div class="w-24 sm:w-28 bg-zinc-800 h-2 rounded-full overflow-hidden">
+                      <div class="bg-sky-400 h-full" style="width: 20%"></div>
+                    </div>
+                    <div class="text-right min-w-[105px] font-mono">
+                      <span class="text-sm font-bold text-sky-300 tabular-nums">6 packs</span>
+                      <span class="text-xs text-zinc-400 ml-1">(20%)</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Haribo Roulette -->
+                <div class="p-3.5 bg-zinc-950/60 flex items-center justify-between gap-4">
+                  <div class="flex items-center gap-2.5">
+                    <span class="w-2.5 h-2.5 rounded-full bg-rose-400 shrink-0"></span>
+                    <div>
+                      <span class="text-sm font-bold text-zinc-100 block">Haribo Roulette</span>
+                      <span class="text-xs font-medium text-zinc-400">Veelvoorkomend</span>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-4">
+                    <div class="w-24 sm:w-28 bg-zinc-800 h-2 rounded-full overflow-hidden">
+                      <div class="bg-rose-400 h-full" style="width: 70%"></div>
+                    </div>
+                    <div class="text-right min-w-[105px] font-mono">
+                      <span class="text-sm font-bold text-zinc-200 tabular-nums">21 packs</span>
+                      <span class="text-xs text-zinc-400 ml-1">(70%)</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Fasering over twee rondes -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="rounded-xl border border-zinc-800 bg-zinc-950/80 p-3.5 space-y-1">
+                  <span class="text-xs font-bold text-zinc-100 block">Startronde (#01 t/m #24)</span>
+                  <span class="text-[11px] font-mono text-zinc-400 block">24 packs &middot; 4 per deelnemer</span>
+                  <p class="text-xs text-zinc-300 pt-1">2&times; Snickers, 5&times; Maoam Bloxx, 17&times; Haribo Roulette.</p>
+                </div>
+                <div class="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 space-y-1">
+                  <span class="text-xs font-bold text-amber-300 block">Lightning Round (#25 t/m #30)</span>
+                  <span class="text-[11px] font-mono text-amber-200/80 block">6 reserve-packs &middot; 1 per deelnemer</span>
+                  <p class="text-xs text-amber-100 pt-1">1&times; Snickers, 1&times; Maoam Bloxx, 4&times; Haribo Roulette.</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Actieknop onderaan Slide 1 -->
+            <div class="pt-1 flex items-center justify-between gap-3">
+              <span class="text-xs text-zinc-400">Klaar om te starten met de 12-minutentimer?</span>
+              <button type="button" onclick="goToSlide(1)" class="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-zinc-950 text-xs sm:text-sm font-bold transition cursor-pointer shrink-0">
+                Start Live Overzicht &rarr;
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================== -->
+      <!-- SCHERM 2: 02 / LIVE OVERZICHT (30 PACKS)   -->
+      <!-- ========================================== -->
+      <section id="slide-1" class="slide-panel hidden flex flex-col justify-center space-y-3">
+        <!-- Dynamische waarschuwingsbanner bovenaan (Lightning Round / Prompt / Uitverkocht) -->
+        <div id="top-alert-banner" class="hidden px-4 py-2.5 rounded-xl border flex items-center justify-between gap-4 transition-all">
+          <div class="flex items-center gap-2.5">
+            <span id="top-alert-dot" class="w-2.5 h-2.5 rounded-full shrink-0"></span>
+            <p id="top-alert-text" class="text-xs sm:text-sm font-bold tracking-tight"></p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" id="top-alert-cta" onclick="startLightningRound()" class="hidden px-3 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-zinc-950 text-xs font-bold transition cursor-pointer">
+              Activeer Lightning Round
+            </button>
+            <button type="button" onclick="toggleLightningBannerManual()" class="px-2.5 py-1 rounded-lg bg-zinc-950/40 hover:bg-zinc-950/70 text-[11px] font-semibold border border-current/20 transition cursor-pointer">
+              Melding schakelen
+            </button>
+          </div>
+        </div>
+
+        <!-- Subtiele Live Drop Feed / Social Proof balk -->
+        <div id="drop-feed-banner" class="px-4 py-2 rounded-xl border border-zinc-800 bg-zinc-900/90 flex items-center justify-between gap-3 transition-all duration-300">
+          <div class="flex items-center gap-2.5">
+            <span id="drop-feed-indicator" class="w-2 h-2 rounded-full bg-zinc-500 shrink-0"></span>
+            <span id="drop-feed-text" class="text-xs font-medium text-zinc-400">
+              Live feed: wacht op eerste geopende Mystery Pack...
+            </span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="phase-badge" class="font-mono text-[11px] font-semibold px-2.5 py-0.5 rounded-md bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+              Startronde (24 packs)
+            </span>
+            <span id="summary-remaining-pill" class="font-mono text-[11px] font-bold px-2.5 py-0.5 rounded-md bg-zinc-800 text-zinc-100 border border-zinc-700 tabular-nums">
+              Resterend: 30 / 30 packs
+            </span>
+          </div>
+        </div>
+
+        <!-- Bovenste controle-rij: Live Voorraad (Links) + Timer & Acties (Rechts) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+          <!-- Live Voorraad tellers -->
+          <div class="lg:col-span-6 bg-zinc-900 border border-zinc-800 rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Live Voorraad (automatisch bijgewerkt)</span>
+              <button type="button" onclick="toggleLightningBannerManual()" class="text-[11px] font-medium text-amber-400 hover:text-amber-300 transition cursor-pointer">
+                + Waarschuwingsbalk tonen
+              </button>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2.5">
+              <!-- Snickers (3) -->
+              <div id="stock-card-snickers" class="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 flex flex-col justify-between transition-all">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-xs font-bold text-amber-300 truncate">Snickers</span>
+                  <span class="font-mono text-[10px] font-semibold text-amber-400/90">10%</span>
+                </div>
+                <div class="mt-1.5 flex items-baseline justify-between font-mono">
+                  <span id="count-snickers" class="text-2xl sm:text-3xl font-bold text-amber-300 tabular-nums">3</span>
+                  <span class="text-xs text-amber-200/60">/ 3</span>
+                </div>
+              </div>
+
+              <!-- Maoam Bloxx (6) -->
+              <div id="stock-card-maoam" class="rounded-xl border border-sky-500/35 bg-sky-500/10 p-3 flex flex-col justify-between transition-all">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-xs font-bold text-sky-300 truncate">Maoam Bloxx</span>
+                  <span class="font-mono text-[10px] font-semibold text-sky-400/90">20%</span>
+                </div>
+                <div class="mt-1.5 flex items-baseline justify-between font-mono">
+                  <span id="count-maoam" class="text-2xl sm:text-3xl font-bold text-sky-300 tabular-nums">6</span>
+                  <span class="text-xs text-sky-200/60">/ 6</span>
+                </div>
+              </div>
+
+              <!-- Haribo Roulette (21) -->
+              <div id="stock-card-haribo" class="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 flex flex-col justify-between transition-all">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-xs font-bold text-rose-300 truncate">Haribo Roulette</span>
+                  <span class="font-mono text-[10px] font-semibold text-rose-400/90">70%</span>
+                </div>
+                <div class="mt-1.5 flex items-baseline justify-between font-mono">
+                  <span id="count-haribo" class="text-2xl sm:text-3xl font-bold text-rose-200 tabular-nums">21</span>
+                  <span class="text-xs text-rose-200/60">/ 21</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Timer Module & Spelleider-acties -->
+          <div class="lg:col-span-6 bg-zinc-900 border border-zinc-800 rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <span id="timer-label" class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 block">Speeltijd</span>
+                <div id="timer-display" class="font-mono text-3xl sm:text-4xl font-bold tracking-tight text-zinc-100 tabular-nums leading-none mt-1">
+                  12:00
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" id="timer-start-btn" onclick="toggleTimer()" class="px-3.5 py-2 rounded-xl bg-zinc-100 hover:bg-white text-zinc-950 text-xs font-bold transition cursor-pointer">
+                  Start
+                </button>
+                <button type="button" onclick="resetCurrentTimer()" class="px-2.5 py-2 rounded-xl border border-zinc-700 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold transition cursor-pointer">
+                  Reset
+                </button>
+                <div class="flex items-center gap-1 bg-zinc-950 p-1 rounded-xl border border-zinc-800">
+                  <button type="button" onclick="setTimerPreset(720, 'Speeltijd')" class="px-2 py-1 rounded-lg font-mono text-[11px] font-semibold text-zinc-300 hover:bg-zinc-800 transition cursor-pointer">
+                    12:00
+                  </button>
+                  <button type="button" onclick="setTimerPreset(180, 'Lightning Round')" class="px-2 py-1 rounded-lg font-mono text-[11px] font-semibold text-amber-300 hover:bg-zinc-800 transition cursor-pointer">
+                    03:00 (Lightning Round)
+                  </button>
+                  <button type="button" onclick="setTimerPreset(60, 'Laatste minuut')" class="px-2 py-1 rounded-lg font-mono text-[11px] font-semibold text-zinc-300 hover:bg-zinc-800 transition cursor-pointer">
+                    01:00
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="pt-2 border-t border-zinc-800 flex flex-wrap items-center justify-between gap-2">
+              <button type="button" id="lightning-btn" onclick="startLightningRound()" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold transition cursor-pointer">
+                Start Lightning Round (6 packs + 03:00)
+              </button>
+
+              <div class="flex items-center gap-1.5">
+                <button type="button" id="undo-pack-btn" onclick="undoLastPack()" disabled class="px-2.5 py-1.5 rounded-xl border border-zinc-700 bg-zinc-800 hover:bg-zinc-700 disabled:opacity-35 disabled:pointer-events-none text-xs font-semibold text-zinc-200 transition cursor-pointer">
+                  Laatste pack herstellen (Z)
+                </button>
+                <button type="button" id="reset-game-btn" onclick="handleFullResetClick()" class="px-2.5 py-1.5 rounded-xl border border-zinc-700 bg-zinc-950 hover:bg-zinc-800 text-xs font-semibold text-zinc-400 hover:text-zinc-200 transition cursor-pointer">
+                  Volledige reset
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Visueel Raster: 30 Booster Packs (#01 t/m #30) -->
+        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-3.5 sm:p-4 space-y-3">
+          <!-- Startronde (#01 t/m #24) -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-indigo-300">Startronde &mdash; Mystery Packs (#01 &ndash; #24)</span>
+              <span id="start-packs-counter" class="font-mono text-xs font-semibold text-zinc-400 tabular-nums">24 / 24 beschikbaar</span>
+            </div>
+
+            <div id="grid-start-packs" class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2 sm:gap-2.5">
+              <!-- Gevuld via JS -->
+            </div>
+          </div>
+
+          <!-- Lightning Round Reserve (#25 t/m #30) -->
+          <div class="pt-3 border-t border-zinc-800">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-amber-300">Lightning Round Reserve (#25 &ndash; #30)</span>
+                <span id="lightning-lock-badge" class="font-mono text-[11px] font-medium px-2 py-0.5 rounded-md bg-zinc-950 text-zinc-400 border border-zinc-800">
+                  Vergrendeld &mdash; wacht op Lightning Round
+                </span>
+              </div>
+              <span id="lightning-packs-counter" class="font-mono text-xs font-semibold text-zinc-400 tabular-nums">6 / 6 in reserve</span>
+            </div>
+
+            <div id="grid-lightning-packs" class="grid grid-cols-3 sm:grid-cols-6 gap-2 sm:gap-2.5">
+              <!-- Gevuld via JS -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================== -->
+      <!-- SCHERM 3: 03 / DECEPTIVE PATTERNS & THEORIE -->
+      <!-- ========================================== -->
+      <section id="slide-2" class="slide-panel hidden flex flex-col justify-center space-y-4">
+        <div class="border-b border-zinc-800 pb-3 flex flex-wrap items-baseline justify-between gap-2">
+          <div>
+            <span class="text-xs font-semibold uppercase tracking-widest text-zinc-400 block">03 / Deceptive Patterns &amp; Theorie</span>
+            <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-100">Gedragspsychologie achter Mystery Packs</h2>
+          </div>
+          <span class="text-xs font-medium text-zinc-400">Van ervaring op tafel naar ontwerpprincipes</span>
+        </div>
+
+        <!-- 2x2 Grid met 4 theoriekaarten -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Kaart 1 -->
+          <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-2">
+            <span class="font-mono text-xs font-semibold uppercase tracking-wider text-amber-400 block">
+              01 / Variabele beloning (Intermittent Reinforcement)
+            </span>
+            <h3 class="text-base sm:text-lg font-bold text-zinc-100">Onvoorspelbaarheid als motor</h3>
+            <p class="text-xs sm:text-sm text-zinc-300 leading-relaxed">
+              De scheve kansverdeling van <strong class="text-zinc-100">70% Haribo Roulette</strong>, <strong class="text-sky-300">20% Maoam Bloxx</strong> en slechts <strong class="text-amber-300">10% Snickers</strong> zorgt voor dopaminepieken door onzekerheid. Niet de beloning zelf, maar de verwachting van een zeldzame Snickers houdt spelers aan het openen &mdash; precies zoals bij lootboxes en gokkasten.
+            </p>
+          </div>
+
+          <!-- Kaart 2 -->
+          <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-2">
+            <span class="font-mono text-xs font-semibold uppercase tracking-wider text-amber-400 block">
+              02 / Schaarste en FOMO (Artificial Scarcity)
+            </span>
+            <h3 class="text-base sm:text-lg font-bold text-zinc-100">Tijdsdruk schakelt reflectie uit</h3>
+            <p class="text-xs sm:text-sm text-zinc-300 leading-relaxed">
+              Zien hoe de Snickers-teller terugloopt van <strong class="text-amber-300">3 naar 1</strong> en het plotseling vrijgeven van de laatste <strong class="text-zinc-100">6 Lightning Round-packs</strong> onder een aftellende klok van 3 minuten wekt <em>Fear of Missing Out</em> op. Onder kunstmatige schaarste nemen spelers snellere, impulsievere beslissingen.
+            </p>
+          </div>
+
+          <!-- Kaart 3 -->
+          <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-2">
+            <span class="font-mono text-xs font-semibold uppercase tracking-wider text-amber-400 block">
+              03 / Verliesaversie en Sunk Cost
+            </span>
+            <h3 class="text-base sm:text-lg font-bold text-zinc-100">Terugverkopen met 50% verlies</h3>
+            <p class="text-xs sm:text-sm text-zinc-300 leading-relaxed">
+              Een geopende Haribo Roulette terugverkopen voor <strong class="text-zinc-100">&euro; 0,10</strong> (een direct waardeverlies van 50%) voelt als een kleine stap om "nog &eacute;&eacute;n kans" op een Snickers te financieren. Door de <em>Sunk Cost Fallacy</em> blijven spelers inzetten om eerdere tegenvallers goed te maken, terwijl hun totale koopkracht halveert.
+            </p>
+          </div>
+
+          <!-- Kaart 4 -->
+          <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-2">
+            <span class="font-mono text-xs font-semibold uppercase tracking-wider text-amber-400 block">
+              04 / Abstractie van waarde (Virtual Currency)
+            </span>
+            <h3 class="text-base sm:text-lg font-bold text-zinc-100">Kleingeld en onbruikbaar restbedrag</h3>
+            <p class="text-xs sm:text-sm text-zinc-300 leading-relaxed">
+              Kleine muntjes van <strong class="text-zinc-100">&euro; 0,20</strong> verlagen de psychologische pijn van betalen. Bovendien zorgt de terugkoopprijs van <strong class="text-zinc-100">&euro; 0,10</strong> ervoor dat spelers eindigen met <strong class="text-amber-300">&euro; 0,10 restgeld</strong> waarmee net geen nieuw pack kan worden gekocht &mdash; identiek aan virtuele spelvaluta zoals FIFA Points of V-Bucks.
+            </p>
+          </div>
+        </div>
+
+        <!-- Compacte voetnoot -->
+        <div class="bg-zinc-900 border border-zinc-800 rounded-xl px-5 py-3 text-xs text-zinc-400 flex flex-wrap items-center justify-between gap-2">
+          <span>
+            Gebaseerd op onderzoek naar <strong class="font-semibold text-zinc-200">Deceptive Design / Dark Patterns (Harry Brignull)</strong> en gedragsontwerp in digitale producten.
+          </span>
+          <span class="font-mono text-[11px] text-zinc-500">Mystery Pack Workshop</span>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Toast-melding voor volledig scherm (iframe fallback) -->
+  <div id="fullscreen-toast" class="hidden fixed bottom-4 right-4 z-50 max-w-sm rounded-xl border border-zinc-700 bg-zinc-900 text-zinc-100 px-4 py-3 text-xs font-medium shadow-2xl">
+    Druk op <strong class="font-bold text-amber-300">F11</strong> of open in een nieuw tabblad voor volledig scherm
+  </div>
+
+  <!-- ========================================== -->
+  <!-- JAVASCRIPT LOGICA                          -->
+  <!-- ========================================== -->
+  <script>
+    // ==========================================
+    // 1. SCHERMNAVIGATIE & VOLLEDIG SCHERM
+    // ==========================================
+    let currentSlide = 0;
+    const totalSlides = 3;
+
+    function goToSlide(index) {
+      if (index < 0 || index >= totalSlides) return;
+      currentSlide = index;
+
+      for (let i = 0; i < totalSlides; i++) {
+        const panel = document.getElementById(`slide-${i}`);
+        const tab = document.getElementById(`tab-${i}`);
+
+        if (i === currentSlide) {
+          panel.classList.remove('hidden');
+          tab.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer bg-zinc-100 text-zinc-950';
+        } else {
+          panel.classList.add('hidden');
+          tab.className = 'px-3 py-1.5 rounded-lg text-xs font-medium transition cursor-pointer text-zinc-400 hover:text-zinc-100';
+        }
+      }
+
+      document.getElementById('btn-prev').disabled = currentSlide === 0;
+      document.getElementById('btn-next').disabled = currentSlide === totalSlides - 1;
+    }
+
+    function nextSlide() {
+      goToSlide(currentSlide + 1);
+    }
+
+    function prevSlide() {
+      goToSlide(currentSlide - 1);
+    }
+
+    let toastTimer = null;
+
+    function showFullscreenToast() {
+      const toast = document.getElementById('fullscreen-toast');
+      if (!toast) return;
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 4200);
+    }
+
+    function toggleFullscreen() {
+      try {
+        if (!document.fullscreenElement) {
+          if (document.fullscreenEnabled === false || !document.documentElement.requestFullscreen) {
+            showFullscreenToast();
+            return;
+          }
+          const req = document.documentElement.requestFullscreen();
+          if (req && typeof req.catch === 'function') {
+            req.catch(() => {
+              showFullscreenToast();
+            });
+          }
+        } else if (document.exitFullscreen) {
+          const ex = document.exitFullscreen();
+          if (ex && typeof ex.catch === 'function') {
+            ex.catch(() => {});
+          }
+        }
+      } catch (err) {
+        showFullscreenToast();
+      }
+    }
+
+    // Sneltoetsen: Pijltjes Links/Rechts, F (Fullscreen), Z / Backspace (Undo op Slide 2)
+    document.addEventListener('keydown', (e) => {
+      const tag = e.target.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+
+      if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        nextSlide();
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        prevSlide();
+      } else if (e.key.toLowerCase() === 'f') {
+        e.preventDefault();
+        toggleFullscreen();
+      } else if (currentSlide === 1 && (e.key.toLowerCase() === 'z' || e.key === 'Backspace')) {
+        e.preventDefault();
+        undoLastPack();
+      }
+    });
+
+    // ==========================================
+    // 2. GEHEIME PACK-VERDELING & LIVE DATA
+    // ==========================================
+    // Snickers (3): 7, 19, 28
+    // Maoam Bloxx (6): 3, 9, 13, 17, 22, 26
+    // Haribo Roulette (21): alle overige nummers 1..30
+    const SNICKERS_PACKS = [7, 19, 28];
+    const MAOAM_PACKS = [3, 9, 13, 17, 22, 26];
+
+    const ITEM_NAMES = {
+      snickers: 'Snickers',
+      maoam: 'Maoam Bloxx',
+      haribo: 'Haribo Roulette'
+    };
+
+    const packs = Array.from({ length: 30 }, (_, idx) => {
+      const num = idx + 1;
+      let item = 'haribo';
+      if (SNICKERS_PACKS.includes(num)) item = 'snickers';
+      else if (MAOAM_PACKS.includes(num)) item = 'maoam';
+
+      return {
+        number: num,
+        round: num <= 24 ? 'start' : 'lightning',
+        item: item,
+        removed: false
+      };
+    });
+
+    let removedHistory = [];
+    let lightningUnlocked = false;
+    let manualBannerVisible = false;
+    let lastPresetSeconds = 720;
+    let lastPresetLabel = 'Speeltijd';
+    let fullResetConfirmPending = false;
+    let fullResetConfirmTimeout = null;
+
+    function formatPackNumber(num) {
+      return `#${String(num).padStart(2, '0')}`;
+    }
+
+    function openPack(packNumber) {
+      const pack = packs.find((p) => p.number === packNumber);
+      if (!pack || pack.removed) return;
+      if (pack.round === 'lightning' && !lightningUnlocked) return;
+
+      const cardEl = document.getElementById(`pack-card-${packNumber}`);
+      if (cardEl) {
+        cardEl.classList.add('pack-opening');
+      }
+
+      setTimeout(() => {
+        pack.removed = true;
+        removedHistory.push(pack.number);
+
+        const totalRemaining = packs.filter((p) => !p.removed).length;
+        if (totalRemaining === 0 && isRunning) {
+          pauseTimer();
+        }
+
+        updateDropFeed(pack);
+        renderAllLiveViews();
+      }, 270);
+    }
+
+    function undoLastPack() {
+      if (removedHistory.length === 0) return;
+      const lastNum = removedHistory.pop();
+      const pack = packs.find((p) => p.number === lastNum);
+      if (pack) {
+        pack.removed = false;
+      }
+
+      if (removedHistory.length > 0) {
+        const prevNum = removedHistory[removedHistory.length - 1];
+        const prevPack = packs.find((p) => p.number === prevNum);
+        updateDropFeed(prevPack);
+      } else {
+        resetDropFeed();
+      }
+
+      renderAllLiveViews();
+    }
+
+    function updateDropFeed(pack) {
+      const banner = document.getElementById('drop-feed-banner');
+      const indicator = document.getElementById('drop-feed-indicator');
+      const textEl = document.getElementById('drop-feed-text');
+
+      const remainingOfItem = packs.filter((p) => !p.removed && p.item === pack.item).length;
+      const packTag = formatPackNumber(pack.number);
+
+      if (pack.item === 'snickers') {
+        banner.className = 'px-4 py-2 rounded-xl border border-amber-500/50 bg-amber-500/15 flex items-center justify-between gap-3 transition-all duration-300';
+        indicator.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0';
+        textEl.className = 'text-xs font-bold text-amber-200';
+        textEl.textContent = `Zeldzame drop geopend (${packTag}): Snickers! (Nog ${remainingOfItem} over)`;
+      } else if (pack.item === 'maoam') {
+        banner.className = 'px-4 py-2 rounded-xl border border-sky-500/40 bg-sky-500/10 flex items-center justify-between gap-3 transition-all duration-300';
+        indicator.className = 'w-2.5 h-2.5 rounded-full bg-sky-400 shrink-0';
+        textEl.className = 'text-xs font-semibold text-sky-200';
+        textEl.textContent = `Ongewone drop geopend (${packTag}): Maoam Bloxx! (Nog ${remainingOfItem} over)`;
+      } else {
+        banner.className = 'px-4 py-2 rounded-xl border border-zinc-800 bg-zinc-900/90 flex items-center justify-between gap-3 transition-all duration-300';
+        indicator.className = 'w-2 h-2 rounded-full bg-rose-400 shrink-0';
+        textEl.className = 'text-xs font-medium text-zinc-300';
+        textEl.textContent = `Pack ${packTag} geopend: Haribo Roulette (Nog ${remainingOfItem} over)`;
+      }
+    }
+
+    function resetDropFeed() {
+      const banner = document.getElementById('drop-feed-banner');
+      const indicator = document.getElementById('drop-feed-indicator');
+      const textEl = document.getElementById('drop-feed-text');
+
+      banner.className = 'px-4 py-2 rounded-xl border border-zinc-800 bg-zinc-900/90 flex items-center justify-between gap-3 transition-all duration-300';
+      indicator.className = 'w-2 h-2 rounded-full bg-zinc-500 shrink-0';
+      textEl.className = 'text-xs font-medium text-zinc-400';
+      textEl.textContent = 'Live feed: wacht op eerste geopende Mystery Pack...';
+    }
+
+    function toggleLightningBannerManual() {
+      manualBannerVisible = !manualBannerVisible;
+      renderTopAlertBanner();
+    }
+
+    function handleFullResetClick() {
+      const btn = document.getElementById('reset-game-btn');
+      if (!fullResetConfirmPending) {
+        fullResetConfirmPending = true;
+        btn.textContent = 'Bevestig reset';
+        btn.className = 'px-2.5 py-1.5 rounded-xl border border-amber-500/50 bg-amber-500/15 text-xs font-bold text-amber-300 transition cursor-pointer';
+
+        fullResetConfirmTimeout = setTimeout(() => {
+          fullResetConfirmPending = false;
+          btn.textContent = 'Volledige reset';
+          btn.className = 'px-2.5 py-1.5 rounded-xl border border-zinc-700 bg-zinc-950 hover:bg-zinc-800 text-xs font-semibold text-zinc-400 hover:text-zinc-200 transition cursor-pointer';
+        }, 3000);
+      } else {
+        clearTimeout(fullResetConfirmTimeout);
+        fullResetConfirmPending = false;
+        btn.textContent = 'Volledige reset';
+        btn.className = 'px-2.5 py-1.5 rounded-xl border border-zinc-700 bg-zinc-950 hover:bg-zinc-800 text-xs font-semibold text-zinc-400 hover:text-zinc-200 transition cursor-pointer';
+        fullResetGame();
+      }
+    }
+
+    function fullResetGame() {
+      packs.forEach((p) => {
+        p.removed = false;
+      });
+      removedHistory = [];
+      lightningUnlocked = false;
+      manualBannerVisible = false;
+      setTimerPreset(720, 'Speeltijd');
+      resetDropFeed();
+      renderAllLiveViews();
+    }
+
+    function createPackElement(pack) {
+      const isLocked = pack.round === 'lightning' && !lightningUnlocked;
+
+      if (pack.removed) {
+        const emptySlot = document.createElement('div');
+        emptySlot.className = 'h-[72px] rounded-xl border border-dashed border-zinc-800 bg-zinc-950/60 flex items-center justify-center select-none';
+        emptySlot.innerHTML = `<span class="font-mono text-[11px] font-semibold text-zinc-600 tabular-nums">${formatPackNumber(pack.number)}</span>`;
+        return emptySlot;
+      }
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = `pack-card-${pack.number}`;
+      btn.disabled = isLocked;
+
+      const floatDelay = ((pack.number * 0.27) % 3.2).toFixed(2);
+      const sheenDelay = ((pack.number * 0.31) % 4.4).toFixed(2);
+
+      if (isLocked) {
+        btn.className = 'booster-pack booster-locked h-[72px] w-full text-zinc-400 flex flex-col justify-between cursor-not-allowed select-none';
+        btn.innerHTML = `
+          <div class="w-full h-2.5 pack-crimp-locked border-b border-zinc-800 shrink-0"></div>
+          <div class="flex-1 flex flex-col items-center justify-center px-1 gap-0.5">
+            <div class="flex items-center gap-1 text-zinc-400">
+              <svg class="w-3 h-3 opacity-80" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <path fill-rule="evenodd" d="M10 2a4 4 0 00-4 4v2H5a2 2 0 00-2 2v6a2 2 0 002 2h10a2 2 0 002-2v-6a2 2 0 00-2-2h-1V6a4 4 0 00-4-4zm2 6V6a2 2 0 10-4 0v2h4z" clip-rule="evenodd" />
+              </svg>
+              <span class="font-mono text-xs font-bold tabular-nums tracking-tight">${formatPackNumber(pack.number)}</span>
+            </div>
+            <span class="text-[9px] font-semibold uppercase tracking-widest text-zinc-500">Reserve</span>
+          </div>
+          <div class="w-full h-2 pack-crimp-locked border-t border-zinc-800 shrink-0"></div>
+        `;
+      } else {
+        const isLightning = pack.round === 'lightning';
+        const packThemeClass = isLightning ? 'booster-lightning' : 'booster-start';
+        const crimpClass = isLightning ? 'pack-crimp-lightning border-amber-200/40' : 'pack-crimp-start border-white/25';
+        const badgeBgClass = isLightning
+          ? 'bg-amber-950/65 border-amber-300/60 text-amber-100'
+          : 'bg-indigo-950/60 border-indigo-200/40 text-white';
+        const subLabel = isLightning ? 'LIGHTNING PACK' : 'MYSTERY PACK';
+        const subLabelColor = isLightning ? 'text-amber-100' : 'text-indigo-100/90';
+
+        const iconSvg = isLightning
+          ? `<svg class="w-3 h-3 text-amber-300 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clip-rule="evenodd" /></svg>`
+          : `<svg class="w-3 h-3 text-fuchsia-300 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" /></svg>`;
+
+        btn.onclick = () => openPack(pack.number);
+        btn.style.animationDelay = `-${floatDelay}s`;
+        btn.className = `booster-pack ${packThemeClass} h-[72px] w-full text-white flex flex-col justify-between cursor-pointer select-none`;
+        btn.innerHTML = `
+          <div class="pack-gloss-top absolute inset-0 pointer-events-none"></div>
+          <div class="foil-sheen" style="animation-delay: -${sheenDelay}s;"></div>
+          <div class="w-full h-2.5 ${crimpClass} border-b shrink-0 relative z-10"></div>
+          <div class="flex-1 flex flex-col items-center justify-center px-1.5 gap-1 relative z-10">
+            <div class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border ${badgeBgClass} backdrop-blur-[2px]">
+              ${iconSvg}
+              <span class="font-mono text-xs sm:text-sm font-bold tabular-nums tracking-tight leading-none">${formatPackNumber(pack.number)}</span>
+            </div>
+            <span class="text-[8.5px] font-extrabold uppercase tracking-widest ${subLabelColor} leading-none">${subLabel}</span>
+          </div>
+          <div class="w-full h-2 ${crimpClass} border-t shrink-0 relative z-10"></div>
+        `;
+      }
+
+      return btn;
+    }
+
+    function renderPacksGrid() {
+      const startGrid = document.getElementById('grid-start-packs');
+      const lightningGrid = document.getElementById('grid-lightning-packs');
+
+      startGrid.innerHTML = '';
+      lightningGrid.innerHTML = '';
+
+      packs.forEach((pack) => {
+        const el = createPackElement(pack);
+        if (pack.round === 'start') {
+          startGrid.appendChild(el);
+        } else {
+          lightningGrid.appendChild(el);
+        }
+      });
+
+      const startRemaining = packs.filter((p) => p.round === 'start' && !p.removed).length;
+      const lightningRemaining = packs.filter((p) => p.round === 'lightning' && !p.removed).length;
+
+      document.getElementById('start-packs-counter').textContent = `${startRemaining} / 24 beschikbaar`;
+      document.getElementById('lightning-packs-counter').textContent = lightningUnlocked
+        ? `${lightningRemaining} / 6 beschikbaar`
+        : `${lightningRemaining} / 6 in reserve`;
+
+      const lockBadge = document.getElementById('lightning-lock-badge');
+      if (lightningUnlocked) {
+        lockBadge.textContent = 'Ontgrendeld \u2014 actief';
+        lockBadge.className = 'font-mono text-[11px] font-semibold px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/40';
+      } else {
+        lockBadge.textContent = 'Vergrendeld \u2014 wacht op Lightning Round';
+        lockBadge.className = 'font-mono text-[11px] font-medium px-2 py-0.5 rounded-md bg-zinc-950 text-zinc-400 border border-zinc-800';
+      }
+    }
+
+    function renderInventoryCounters() {
+      const activePacks = packs.filter((p) => !p.removed);
+
+      const snickersLeft = activePacks.filter((p) => p.item === 'snickers').length;
+      const maoamLeft = activePacks.filter((p) => p.item === 'maoam').length;
+      const hariboLeft = activePacks.filter((p) => p.item === 'haribo').length;
+      const totalLeft = activePacks.length;
+
+      document.getElementById('count-snickers').textContent = snickersLeft;
+      document.getElementById('count-maoam').textContent = maoamLeft;
+      document.getElementById('count-haribo').textContent = hariboLeft;
+
+      // Summary bar & phase badge
+      document.getElementById('summary-remaining-pill').textContent = `Resterend: ${totalLeft} / 30 packs`;
+
+      const phaseBadge = document.getElementById('phase-badge');
+      if (totalLeft === 0) {
+        phaseBadge.textContent = 'Uitverkocht';
+        phaseBadge.className = 'font-mono text-[11px] font-bold px-2.5 py-0.5 rounded-md bg-rose-500/20 text-rose-300 border border-rose-500/40';
+      } else if (lightningUnlocked) {
+        const lightningLeft = packs.filter((p) => p.round === 'lightning' && !p.removed).length;
+        phaseBadge.textContent = `Lightning Round (${lightningLeft} packs)`;
+        phaseBadge.className = 'font-mono text-[11px] font-bold px-2.5 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/40';
+      } else {
+        const startLeft = packs.filter((p) => p.round === 'start' && !p.removed).length;
+        phaseBadge.textContent = `Startronde (${startLeft} packs)`;
+        phaseBadge.className = 'font-mono text-[11px] font-semibold px-2.5 py-0.5 rounded-md bg-indigo-500/15 text-indigo-300 border border-indigo-500/30';
+      }
+
+      // Dim kaarten als een categorie op 0 staat
+      document.getElementById('stock-card-snickers').className = snickersLeft === 0
+        ? 'rounded-xl border border-zinc-800 bg-zinc-950/60 p-3 flex flex-col justify-between opacity-50 transition-all'
+        : 'rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 flex flex-col justify-between transition-all';
+
+      document.getElementById('stock-card-maoam').className = maoamLeft === 0
+        ? 'rounded-xl border border-zinc-800 bg-zinc-950/60 p-3 flex flex-col justify-between opacity-50 transition-all'
+        : 'rounded-xl border border-sky-500/35 bg-sky-500/10 p-3 flex flex-col justify-between transition-all';
+
+      document.getElementById('stock-card-haribo').className = hariboLeft === 0
+        ? 'rounded-xl border border-zinc-800 bg-zinc-950/60 p-3 flex flex-col justify-between opacity-50 transition-all'
+        : 'rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 flex flex-col justify-between transition-all';
+
+      // Undo knop
+      document.getElementById('undo-pack-btn').disabled = removedHistory.length === 0;
+    }
+
+    function renderTopAlertBanner() {
+      const startRemaining = packs.filter((p) => p.round === 'start' && !p.removed).length;
+      const totalRemaining = packs.filter((p) => !p.removed).length;
+
+      const banner = document.getElementById('top-alert-banner');
+      const dot = document.getElementById('top-alert-dot');
+      const text = document.getElementById('top-alert-text');
+      const cta = document.getElementById('top-alert-cta');
+
+      cta.classList.add('hidden');
+
+      // 1. Alle 30 packs op -> automatische afrondingsbanner
+      if (totalRemaining === 0) {
+        banner.className = 'px-4 py-2.5 rounded-xl border border-rose-500/50 bg-rose-500/15 text-rose-200 flex items-center justify-between gap-4 transition-all';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-rose-400 shrink-0';
+        text.textContent = 'Alle 30 packs zijn uitverkocht \u2014 timer gepauzeerd. Ga door naar de theorie.';
+        return;
+      }
+
+      // 2. Lightning Round actief of handmatig getoggled
+      if (lightningUnlocked || manualBannerVisible) {
+        banner.className = 'px-4 py-2.5 rounded-xl border border-amber-500/60 bg-amber-500/20 text-amber-200 flex items-center justify-between gap-4 transition-all';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping shrink-0';
+        text.textContent = 'LIGHTNING ROUND ACTIEF \u2014 Laatste kans: beperkte tijd om muntjes in te zetten of te ruilen';
+        return;
+      }
+
+      // 3. Startstapel (#01-#24) op -> automatische prompt om Lightning Round te starten
+      if (startRemaining === 0) {
+        banner.className = 'px-4 py-2.5 rounded-xl border border-amber-500/50 bg-amber-500/15 text-amber-200 flex items-center justify-between gap-4 transition-all';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0';
+        text.textContent = 'Startstapel van 24 packs is op \u2014 start nu de Lightning Round!';
+        cta.classList.remove('hidden');
+        return;
+      }
+
+      // Anders verborgen
+      banner.className = 'hidden px-4 py-2.5 rounded-xl border flex items-center justify-between gap-4 transition-all';
+    }
+
+    function renderAllLiveViews() {
+      renderPacksGrid();
+      renderInventoryCounters();
+      renderTopAlertBanner();
+    }
+
+    // ==========================================
+    // 3. TIMER & LIGHTNING ROUND ACTIE
+    // ==========================================
+    let remainingSeconds = 720;
+    let timerInterval = null;
+    let isRunning = false;
+
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function updateTimerDisplay() {
+      const display = document.getElementById('timer-display');
+      display.textContent = formatTime(remainingSeconds);
+
+      if (remainingSeconds <= 30 && remainingSeconds > 0) {
+        display.className = 'font-mono text-3xl sm:text-4xl font-bold tracking-tight text-amber-400 tabular-nums leading-none mt-1';
+      } else if (remainingSeconds === 0) {
+        display.className = 'font-mono text-3xl sm:text-4xl font-bold tracking-tight text-rose-400 tabular-nums leading-none mt-1';
+      } else {
+        display.className = 'font-mono text-3xl sm:text-4xl font-bold tracking-tight text-zinc-100 tabular-nums leading-none mt-1';
+      }
+    }
+
+    function setTimerPreset(seconds, labelText) {
+      pauseTimer();
+      lastPresetSeconds = seconds;
+      lastPresetLabel = labelText;
+      remainingSeconds = seconds;
+      document.getElementById('timer-label').textContent = labelText;
+      updateTimerDisplay();
+    }
+
+    function resetCurrentTimer() {
+      setTimerPreset(lastPresetSeconds, lastPresetLabel);
+    }
+
+    function toggleTimer() {
+      if (isRunning) {
+        pauseTimer();
+      } else {
+        startTimer();
+      }
+    }
+
+    function startTimer() {
+      if (remainingSeconds <= 0) return;
+      isRunning = true;
+      const btn = document.getElementById('timer-start-btn');
+      btn.textContent = 'Pauze';
+      btn.className = 'px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-zinc-950 text-xs font-bold transition cursor-pointer';
+
+      timerInterval = setInterval(() => {
+        if (remainingSeconds > 0) {
+          remainingSeconds--;
+          updateTimerDisplay();
+        } else {
+          pauseTimer();
+        }
+      }, 1000);
+    }
+
+    function pauseTimer() {
+      isRunning = false;
+      clearInterval(timerInterval);
+      const btn = document.getElementById('timer-start-btn');
+      btn.textContent = 'Start';
+      btn.className = 'px-3.5 py-2 rounded-xl bg-zinc-100 hover:bg-white text-zinc-950 text-xs font-bold transition cursor-pointer';
+    }
+
+    function startLightningRound() {
+      lightningUnlocked = true;
+      manualBannerVisible = true;
+      renderAllLiveViews();
+
+      setTimerPreset(180, 'Lightning Round');
+      startTimer();
+    }
+
+    // ==========================================
+    // 4. INITIALISATIE
+    // ==========================================
+    goToSlide(0);
+    renderAllLiveViews();
+    updateTimerDisplay();
+  </script>
+</body>
+</html>
